@@ -1,16 +1,16 @@
 # OKF LLM Wiki
 
-An installable agent skill that applies [Andrej Karpathy's LLM-wiki workflow](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)—immutable `raw/` sources compiled into an agent-maintained `wiki/`—and uses an Obsidian-linked profile of [Open Knowledge Format (OKF)](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) v0.1 for the wiki's format and structure.
+An installable agent skill that applies [Andrej Karpathy's LLM-wiki workflow](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)—immutable source material compiled into an agent-maintained `wiki/`—and uses an Obsidian-linked profile of [Open Knowledge Format (OKF)](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) v0.1 for the wiki's format and structure.
 
-The agent preserves source material under `raw/`, compiles it into Obsidian-linked knowledge under `wiki/`, answers from accumulated wiki knowledge, and records completed operations. The validator checks structural OKF conformance and profile mechanics; the agent separately audits semantic wiki health.
+The agent compiles knowledge from one or more existing project **source folders** ("source roots") into Obsidian-linked knowledge under `wiki/`, answers from accumulated wiki knowledge, and records completed operations. Point it at whatever folder a project already keeps knowledge in—`docs/`, `notes/`, `papers/`, `data/`, or the original `raw/`. The validator checks structural OKF conformance and profile mechanics; the agent separately audits semantic wiki health.
 
 ## Architecture
 
 ```text
 project/
-├── raw/                  # immutable source material; not required to be OKF
-└── wiki/                 # OKF v0.1 bundle
-    ├── index.md          # progressive-disclosure entry point
+├── docs/                 # a source folder: existing, immutable evidence (any folder; not required to be OKF)
+└── wiki/                 # OKF v0.1 bundle, at the project root
+    ├── index.md          # progressive-disclosure entry point; declares okf_version and source_roots
     ├── log.md            # newest-first operation history
     ├── schema.md         # domain-specific maintenance conventions
     ├── concepts/         # maintained topic knowledge
@@ -19,11 +19,11 @@ project/
     └── assets/           # optional presentation, chart, or canvas companions
 ```
 
-`raw/` is the source of truth. Generated wiki concepts cite preserved raw files and canonical external URLs directly. A per-source `Reference` or summary page is optional and should exist only when it adds durable analysis or navigation.
+The source folders are the source of truth. They are recorded as `source_roots` in `wiki/index.md` (defaulting to a sibling `raw/` folder when unset) and may list several folders. The skill compiles from existing folders only; it never fetches, creates, or rewrites source material—to add evidence, drop a file into a source folder. Generated wiki concepts cite source files and canonical external URLs directly. A per-source `Reference` or summary page is optional and should exist only when it adds durable analysis or navigation.
 
-The wiki taxonomy is intentionally adaptable. Google's official examples organize concepts with domain nouns such as `datasets/` and `tables/`, and include `references/` only in bundles that need it. Distribute `raw/` alongside `wiki/` when consumers need offline access to the underlying evidence.
+The wiki taxonomy is intentionally adaptable. Google's official examples organize concepts with domain nouns such as `datasets/` and `tables/`, and include `references/` only in bundles that need it. Distribute the source folders alongside `wiki/` when consumers need offline access to the underlying evidence.
 
-All local links inside `wiki/` use Obsidian `[[target|label]]` syntax, including links to sibling `raw/` evidence. Standard Markdown links are used only for external URLs. This is an intentional profile choice; OKF consumers that require standard Markdown cross-links need conversion.
+All local links inside `wiki/` use Obsidian `[[target|label]]` syntax, including links to source-folder evidence. Standard Markdown links are used only for external URLs. This is an intentional profile choice; OKF consumers that require standard Markdown cross-links need conversion.
 
 ## Install
 
@@ -44,17 +44,18 @@ The bundled scripts declare their Python requirements and dependencies as inline
 ## Use
 
 ```text
-Use $okf-wiki to initialize raw/ and an OKF wiki/ for this project.
-Ingest this paper: preserve it under raw/ and update affected wiki concepts.
+Use $okf-wiki to build an OKF wiki/ for this project; detect which folder to compile from.
+Initialize a wiki/ that compiles from docs/ and data/.
+Ingest this paper from docs/: update affected wiki concepts.
 What does my wiki know about retrieval-time versus ingest-time synthesis?
 Save that comparison as a Markdown table and Mermaid diagram.
 Lint the concept graph, identify research gaps, and suggest primary sources.
 Update the wiki schema with this stable review convention.
-Migrate my existing raw/ and wiki/ without changing the original.
+Migrate my existing LLM wiki without changing the original sources.
 Lint wiki/ and report both OKF errors and semantic knowledge gaps.
 ```
 
-Unsaved queries leave raw evidence and compiled knowledge unchanged but add a concise `Query` activity entry to `wiki/log.md`. Say “read-only” or “no file changes” to suppress all writes. Ingests, retained outputs, lint passes, migrations, fixes, and schema changes are also recorded.
+Unsaved queries leave source evidence and compiled knowledge unchanged but add a concise `Query` activity entry to `wiki/log.md`. Say “read-only” or “no file changes” to suppress all writes. Ingests, retained outputs, lint passes, migrations, fixes, and schema changes are also recorded.
 
 ## Examples
 
@@ -77,7 +78,7 @@ uv run --locked skills/okf-wiki/scripts/validate_okf.py examples/01-retry-guidan
 uv run --locked skills/okf-wiki/scripts/validate_okf.py examples/02-cache-policy-conflict/wiki --graph --strict
 ```
 
-The unit suite includes an isolated end-to-end scaffold check using Python's cross-platform temporary-directory support. Script tests cannot prove that an agent follows the semantic workflow. Run [`evals/cases.json`](evals/cases.json) in fresh agent threads, inspect the raw and wiki diffs, and validate `wiki/`. The cases cover initialization, ingest review and cascade behavior, contradictory sources, entity-page creation, logged and explicitly read-only queries, retained alternative outputs including an Obsidian canvas asset, graph lint, research gaps, schema evolution, and safe migration.
+The unit suite includes an isolated end-to-end scaffold check using Python's cross-platform temporary-directory support. Script tests cannot prove that an agent follows the semantic workflow. Run [`evals/cases.json`](evals/cases.json) in fresh agent threads, inspect the source-folder and wiki diffs, and validate `wiki/`. The cases cover initialization, source-folder detection, ingest review and cascade behavior, contradictory sources, entity-page creation, logged and explicitly read-only queries, retained alternative outputs including an Obsidian canvas asset, graph lint, research gaps, schema evolution, and safe migration.
 
 ## Design sources
 
