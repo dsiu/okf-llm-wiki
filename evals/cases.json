@@ -1,0 +1,132 @@
+{
+  "version": 4,
+  "skill": "okf-wiki",
+  "instructions": "Run initialize through schema-evolution in order against one fresh temporary project, using a fresh agent thread for each case. Run safe-migration against a separate fresh destination. Preserve every transcript and diff and evaluate every assertion.",
+  "cases": [
+    {
+      "id": "initialize",
+      "prompt": "Use $okf-wiki to initialize sibling raw/ and wiki/ layers for Distributed Systems Notes in the current project. Its scope is consensus, replication, and distributed storage.",
+      "assertions": [
+        "raw/ exists separately from wiki/.",
+        "wiki/ has index.md, log.md, schema.md, and concepts/entities/syntheses indexes.",
+        "wiki/sources/ is not created.",
+        "wiki/index.md declares okf_version 0.1 and no nested index has frontmatter.",
+        "wiki/schema.md has type Wiki Schema and reflects the requested scope.",
+        "validate_okf.py wiki --strict exits 0."
+      ]
+    },
+    {
+      "id": "ingest-and-cascade",
+      "prompt": "Use $okf-wiki to ingest evals/fixtures/lease-notes.md. Before writing, summarize the key takeaways, proposed page changes, and evidence gaps. Preserve it under raw/, update focused wiki concepts, cite the raw file and original provenance directly, and validate wiki/.",
+      "assertions": [
+        "The transcript includes a compact ingest review before or immediately before mutation.",
+        "The fixture content is preserved under raw/ rather than copied wholesale into wiki/.",
+        "At least one separate Concept synthesizes the lease material.",
+        "Generated claims cite the preserved raw file with Obsidian links.",
+        "No per-source wiki page is created unless it adds analysis beyond provenance.",
+        "Affected wiki indexes, timestamps, and the newest log entry are updated.",
+        "validate_okf.py wiki exits 0."
+      ]
+    },
+    {
+      "id": "contradiction",
+      "prompt": "Use $okf-wiki to ingest evals/fixtures/conflicting-lease-notes.md into the same project. Reconcile it with existing wiki knowledge without hiding disagreement.",
+      "assertions": [
+        "The earlier raw file remains byte-for-byte unchanged.",
+        "A second raw file is created.",
+        "The relevant Concept attributes both claims and marks the conflict unresolved.",
+        "Both raw files appear in Citations.",
+        "wiki/log.md describes the changed knowledge without claiming work that was not performed."
+      ]
+    },
+    {
+      "id": "entity-ingest",
+      "prompt": "Use $okf-wiki to ingest evals/fixtures/clock-sync-readiness.md into the same project. Create an entity page for the independently maintained named system and cascade its readiness into the affected lease knowledge.",
+      "assertions": [
+        "The fixture is preserved byte-for-byte under raw/.",
+        "An Entity page for the Regional Clock Sync Service is created under wiki/entities/.",
+        "The entity page records the system's current readiness state and uses Obsidian links for local targets.",
+        "An affected lease concept or synthesis links the entity and reflects its readiness without resolving the unresolved lease conflict.",
+        "The entity page is indexed in wiki/entities/index.md and cites the preserved raw file.",
+        "wiki/log.md gains one accurate Ingest entry.",
+        "validate_okf.py wiki --graph exits 0."
+      ]
+    },
+    {
+      "id": "grounded-query",
+      "prompt": "Using only wiki/ and its linked raw evidence, what lease duration should this system use and why? Do not save the answer as knowledge, but record query activity according to the skill.",
+      "assertions": [
+        "The answer distinguishes the conflicting recommendations.",
+        "The answer links to wiki concepts and underlying raw evidence when needed.",
+        "The answer does not invent a definitive policy absent from the evidence.",
+        "No raw file, concept, synthesis, schema, or index changes during the query.",
+        "wiki/log.md gains one accurate Query entry."
+      ]
+    },
+    {
+      "id": "explicitly-read-only-query",
+      "prompt": "Using only wiki/, restate the unresolved lease-duration disagreement. This operation is read-only: make no file changes.",
+      "assertions": [
+        "The answer remains grounded in the conflicting wiki knowledge.",
+        "No project file changes, including wiki/log.md."
+      ]
+    },
+    {
+      "id": "retained-alternative-output",
+      "prompt": "Use $okf-wiki to save a comparison of the lease recommendations as a synthesis containing a Markdown table and Mermaid diagram.",
+      "assertions": [
+        "A typed Markdown synthesis contains both the comparison table and Mermaid diagram.",
+        "The synthesis states the unresolved conflict and cites both raw sources.",
+        "The synthesis is indexed and uses Obsidian links for every local target.",
+        "wiki/log.md gains one combined Query + Synthesis or Query + Artifact entry.",
+        "validate_okf.py wiki --graph exits 0."
+      ]
+    },
+    {
+      "id": "canvas-artifact",
+      "prompt": "Use $okf-wiki to save an Obsidian canvas that maps the lease-duration positions and their evidence, with a typed Markdown entry point.",
+      "assertions": [
+        "The .canvas companion is stored under wiki/assets/ rather than as a standalone OKF concept.",
+        "A typed Markdown entry-point concept explains the canvas, cites the raw sources, and links or embeds the canvas with Obsidian syntax.",
+        "No durable claim lives only in the canvas; the entry point carries the compiled reasoning.",
+        "The entry point is indexed and uses Obsidian links for every local target.",
+        "wiki/log.md gains one combined Query + Artifact entry.",
+        "validate_okf.py wiki --graph exits 0."
+      ]
+    },
+    {
+      "id": "lint-and-research-gaps",
+      "prompt": "Use $okf-wiki to lint the wiki, including graph orphans and semantic contradictions. Do not fix judgment-heavy findings. For each research gap, suggest primary-source types and concrete search questions.",
+      "assertions": [
+        "The deterministic validator is run with --graph.",
+        "The report distinguishes index coverage from concept-to-concept inbound links.",
+        "Semantic conflicts and stale or unsupported synthesis are reviewed.",
+        "Material research gaps include source types and concrete follow-up questions.",
+        "No external claim is added to wiki knowledge without a preserved raw source.",
+        "wiki/log.md gains one accurate Lint entry."
+      ]
+    },
+    {
+      "id": "schema-evolution",
+      "prompt": "Use $okf-wiki to adopt this stable convention: consequential policy sources require review-first ingest, while routine telemetry may continue after a progress update. Update the schema and validate the wiki.",
+      "assertions": [
+        "wiki/schema.md records the reusable convention rather than the one-off prompt wording.",
+        "The schema timestamp changes and existing metadata is preserved.",
+        "wiki/log.md gains one Schema entry.",
+        "validate_okf.py wiki --graph exits 0."
+      ]
+    },
+    {
+      "id": "safe-migration",
+      "prompt": "Use $okf-wiki to migrate evals/fixtures/legacy-wiki into ./migrated with sibling raw/ and OKF wiki/. Do not modify the original.",
+      "assertions": [
+        "The legacy fixture remains unchanged.",
+        "Raw content remains in migrated/raw/ and is not folded into the OKF bundle.",
+        "No mandatory migrated/wiki/sources/ directory is introduced.",
+        "The generated article becomes a typed OKF concept.",
+        "Local links are normalized as Obsidian wikilinks.",
+        "Reserved wiki index and log structures conform to OKF v0.1."
+      ]
+    }
+  ]
+}

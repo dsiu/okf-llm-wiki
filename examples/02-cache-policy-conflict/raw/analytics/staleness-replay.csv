@@ -1,0 +1,5 @@
+scenario,ttl_minutes,dashboard_sessions,stale_over_10m_pct,projected_support_cases
+observed_current,30,48200,18.6,74
+replay_15m,15,48200,7.8,31
+replay_10m,10,48200,2.1,9
+replay_5m,5,48200,0.7,4

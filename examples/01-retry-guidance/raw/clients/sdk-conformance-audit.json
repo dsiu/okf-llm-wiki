@@ -1,0 +1,38 @@
+{
+  "provenance": "Client SDK conformance audit, 2026-06-28",
+  "sample_window": "2026-06-21/2026-06-27",
+  "clients": [
+    {
+      "name": "Official Android SDK",
+      "version": "4.8.0",
+      "honors_retry_after": true,
+      "uses_jitter": true,
+      "maximum_attempts": 5,
+      "post_requires_idempotency_key": true,
+      "status": "conformant"
+    },
+    {
+      "name": "Official iOS SDK",
+      "version": "4.7.2",
+      "honors_retry_after": true,
+      "uses_jitter": false,
+      "maximum_attempts": 8,
+      "post_requires_idempotency_key": true,
+      "status": "nonconformant"
+    },
+    {
+      "name": "Partner Java SDK",
+      "version": "2.3.1",
+      "honors_retry_after": false,
+      "uses_jitter": true,
+      "maximum_attempts": 5,
+      "post_requires_idempotency_key": false,
+      "status": "nonconformant"
+    }
+  ],
+  "required_actions": [
+    "Use Android SDK 4.8.0 as the reference implementation.",
+    "Patch iOS jitter and attempt limits before the next release.",
+    "Block Partner Java SDK retries for POST until idempotency keys are implemented."
+  ]
+}
