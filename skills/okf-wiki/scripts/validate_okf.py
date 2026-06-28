@@ -6,7 +6,13 @@
 #     "pyyaml>=6.0,<7",
 # ]
 # ///
-"""Validate an Obsidian-linked OKF v0.1 wiki/ bundle and sibling raw/ evidence."""
+"""Validate an Obsidian-linked OKF v0.1 wiki/ bundle and its source folders.
+
+Source folders ("source roots") hold the immutable evidence the wiki compiles from.
+They are recorded as ``source_roots`` in the bundle-root ``index.md`` frontmatter and may
+be overridden with ``--source-root``. When unset they default to a sibling ``raw/`` folder,
+preserving Karpathy's original layout.
+"""
 
 from __future__ import annotations
 
@@ -18,8 +24,10 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
+
+DEFAULT_SOURCE_ROOTS: Tuple[str, ...] = ("raw",)
 
 try:
     import yaml
@@ -65,6 +73,46 @@ def parse_yaml(block: str) -> Dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("frontmatter must be a YAML mapping")
     return data
+
+
+def normalize_source_roots(value: Any) -> Tuple[str, ...]:
+    """Clean a source_roots value into ordered, project-relative folder names.
+
+    Returns the default sibling ``raw/`` root when no usable names remain.
+    """
+    if isinstance(value, str):
+        items: Sequence[Any] = [value]
+    elif isinstance(value, (list, tuple)):
+        items = value
+    else:
+        return DEFAULT_SOURCE_ROOTS
+
+    cleaned: list[str] = []
+    for item in items:
+        if not isinstance(item, str):
+            continue
+        name = item.strip().strip("/")
+        if name and name != "wiki" and name not in cleaned:
+            cleaned.append(name)
+    return tuple(cleaned) or DEFAULT_SOURCE_ROOTS
+
+
+def read_source_roots(bundle: Path) -> Tuple[str, ...]:
+    """Read ``source_roots`` from the bundle-root index.md, defaulting to ``raw/``."""
+    index = bundle / "index.md"
+    if not index.is_file() or yaml is None:
+        return DEFAULT_SOURCE_ROOTS
+    try:
+        block, _ = split_frontmatter(index.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return DEFAULT_SOURCE_ROOTS
+    if block is None:
+        return DEFAULT_SOURCE_ROOTS
+    try:
+        metadata = parse_yaml(block)
+    except ValueError:
+        return DEFAULT_SOURCE_ROOTS
+    return normalize_source_roots(metadata.get("source_roots"))
 
 
 def markdown_links(text: str) -> list[str]:
@@ -122,15 +170,18 @@ def resolve_link(bundle: Path, document: Path, target: str) -> Optional[Path]:
     return candidate.resolve(strict=False)
 
 
-def resolve_obsidian_link(bundle: Path, target: str) -> Optional[Path]:
+def resolve_obsidian_link(
+    bundle: Path, target: str, source_roots: Sequence[str] = DEFAULT_SOURCE_ROOTS
+) -> Optional[Path]:
     target = unquote(target.strip())
     path_part = target.split("#", 1)[0].strip()
     if not path_part:
         return None
 
+    sibling_prefixes = tuple(f"{root}/" for root in source_roots) + ("wiki/",)
     if path_part.startswith("/"):
         candidate = bundle / path_part.lstrip("/")
-    elif path_part.startswith(("raw/", "wiki/")):
+    elif path_part.startswith(sibling_prefixes):
         candidate = bundle.parent / path_part
     else:
         candidate = bundle / path_part
@@ -143,9 +194,10 @@ def resolve_obsidian_link(bundle: Path, target: str) -> Optional[Path]:
             candidate = markdown_candidate
         elif "/" not in path_part:
             matches = list(bundle.rglob(f"{path_part}.md"))
-            raw_root = bundle.parent / "raw"
-            if raw_root.is_dir():
-                matches.extend(raw_root.rglob(f"{path_part}.md"))
+            for root in source_roots:
+                source_root = bundle.parent / root
+                if source_root.is_dir():
+                    matches.extend(source_root.rglob(f"{path_part}.md"))
             if len(matches) == 1:
                 candidate = matches[0]
             else:
@@ -245,14 +297,16 @@ def validate_log(relative: str, text: str) -> list[Issue]:
     return issues
 
 
-def collect_index_targets(bundle: Path, documents: Mapping[Path, str]) -> set[Path]:
+def collect_index_targets(
+    bundle: Path, documents: Mapping[Path, str], source_roots: Sequence[str] = DEFAULT_SOURCE_ROOTS
+) -> set[Path]:
     targets: set[Path] = set()
     for path, text in documents.items():
         if path.name != "index.md":
             continue
         _, body = split_frontmatter(text)
         for raw_target in obsidian_links(body):
-            resolved = resolve_obsidian_link(bundle, raw_target)
+            resolved = resolve_obsidian_link(bundle, raw_target, source_roots)
             if resolved is not None:
                 targets.add(resolved)
         for raw_target in markdown_links(body):
@@ -262,26 +316,41 @@ def collect_index_targets(bundle: Path, documents: Mapping[Path, str]) -> set[Pa
     return targets
 
 
-def validate_links(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
+def validate_links(
+    bundle: Path, documents: Mapping[Path, str], source_roots: Sequence[str] = DEFAULT_SOURCE_ROOTS
+) -> list[Issue]:
     issues: list[Issue] = []
     bundle_root = bundle.resolve()
-    raw_root = (bundle.parent / "raw").resolve()
+    source_root_paths = [(bundle.parent / root).resolve() for root in source_roots]
+    source_roots_label = ", ".join(f"{root}/" for root in source_roots)
 
     def validate_resolved(relative: str, raw_target: str, resolved: Path) -> None:
         try:
             resolved.relative_to(bundle_root)
         except ValueError:
-            try:
-                resolved.relative_to(raw_root)
-            except ValueError:
-                issues.append(
-                    Issue("warning", "out-of-bundle-link", relative, f"Link leaves wiki/ and sibling raw/: {raw_target}.")
-                )
+            for source_root in source_root_paths:
+                try:
+                    resolved.relative_to(source_root)
+                except ValueError:
+                    continue
+                if not resolved.exists():
+                    issues.append(
+                        Issue(
+                            "warning",
+                            "broken-source-link",
+                            relative,
+                            f"Source link target does not exist: {raw_target}.",
+                        )
+                    )
                 return
-            if not resolved.exists():
-                issues.append(
-                    Issue("warning", "broken-raw-link", relative, f"Raw link target does not exist: {raw_target}.")
+            issues.append(
+                Issue(
+                    "warning",
+                    "out-of-bundle-link",
+                    relative,
+                    f"Link leaves wiki/ and source folders ({source_roots_label}): {raw_target}.",
                 )
+            )
             return
         if not resolved.exists():
             issues.append(Issue("warning", "broken-link", relative, f"Link target does not exist: {raw_target}."))
@@ -290,7 +359,7 @@ def validate_links(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
         relative = path.relative_to(bundle).as_posix()
 
         for raw_target in obsidian_links(text):
-            resolved = resolve_obsidian_link(bundle, raw_target)
+            resolved = resolve_obsidian_link(bundle, raw_target, source_roots)
             if resolved is not None:
                 validate_resolved(relative, raw_target, resolved)
 
@@ -310,7 +379,9 @@ def validate_links(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
     return issues
 
 
-def validate_graph(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
+def validate_graph(
+    bundle: Path, documents: Mapping[Path, str], source_roots: Sequence[str] = DEFAULT_SOURCE_ROOTS
+) -> list[Issue]:
     issues: list[Issue] = []
     concepts = {
         path.resolve(): path
@@ -325,7 +396,7 @@ def validate_graph(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
         source_resolved = source.resolve()
         resolved_targets: list[Path] = []
         for target in obsidian_links(text):
-            resolved = resolve_obsidian_link(bundle, target)
+            resolved = resolve_obsidian_link(bundle, target, source_roots)
             if resolved is not None:
                 resolved_targets.append(resolved)
         for target in markdown_links(text):
@@ -359,7 +430,9 @@ def validate_graph(bundle: Path, documents: Mapping[Path, str]) -> list[Issue]:
     return issues
 
 
-def validate_bundle(bundle: Path, graph: bool = False) -> list[Issue]:
+def validate_bundle(
+    bundle: Path, graph: bool = False, source_roots: Optional[Sequence[str]] = None
+) -> list[Issue]:
     issues: list[Issue] = []
     if not bundle.exists() or not bundle.is_dir():
         return [Issue("error", "bundle-not-found", ".", f"Bundle directory does not exist: {bundle}")]
@@ -379,6 +452,11 @@ def validate_bundle(bundle: Path, graph: bool = False) -> list[Issue]:
                 f"Missing validator dependencies: {packages}. Run with uv: uv run {Path(__file__).resolve()}.",
             )
         ]
+
+    if source_roots is None:
+        resolved_roots = read_source_roots(bundle)
+    else:
+        resolved_roots = normalize_source_roots(list(source_roots))
 
     files = markdown_files(bundle)
     if not files:
@@ -401,10 +479,10 @@ def validate_bundle(bundle: Path, graph: bool = False) -> list[Issue]:
         else:
             issues.extend(validate_concept(bundle, path, relative, text))
 
-    issues.extend(validate_links(bundle, documents))
+    issues.extend(validate_links(bundle, documents, resolved_roots))
     if graph:
-        issues.extend(validate_graph(bundle, documents))
-    indexed = collect_index_targets(bundle, documents)
+        issues.extend(validate_graph(bundle, documents, resolved_roots))
+    indexed = collect_index_targets(bundle, documents, resolved_roots)
     for path in documents:
         if path.name in {"index.md", "log.md"}:
             continue
@@ -424,6 +502,16 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="OKF bundle root, normally <project-root>/wiki")
     parser.add_argument(
+        "--source-root",
+        action="append",
+        dest="source_roots",
+        metavar="DIR",
+        help=(
+            "Project-relative source folder holding evidence (repeatable). "
+            "Overrides source_roots in index.md; defaults to a sibling raw/ folder."
+        ),
+    )
+    parser.add_argument(
         "--graph",
         action="store_true",
         help="Add profile warnings for concepts with no inbound link from another concept",
@@ -436,7 +524,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
     bundle = args.bundle.expanduser().resolve()
-    issues = validate_bundle(bundle, graph=args.graph)
+    issues = validate_bundle(bundle, graph=args.graph, source_roots=args.source_roots or None)
     errors = [issue for issue in issues if issue.severity == "error"]
     warnings = [issue for issue in issues if issue.severity == "warning"]
 

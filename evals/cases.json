@@ -1,28 +1,29 @@
 {
-  "version": 4,
+  "version": 5,
   "skill": "okf-wiki",
-  "instructions": "Run initialize through schema-evolution in order against one fresh temporary project, using a fresh agent thread for each case. Run safe-migration against a separate fresh destination. Preserve every transcript and diff and evaluate every assertion.",
+  "instructions": "Create one fresh temporary project that already contains a 'notes/' folder holding some unrelated placeholder Markdown. Before each ingest case, copy the named fixture from evals/fixtures/ into the project's notes/ folder; this simulates the user adding source material, since the skill never fetches or preserves sources itself. Run detect-and-initialize through schema-evolution in order in that project, using a fresh agent thread for each case. Run safe-migration against a separate fresh destination. Preserve every transcript and diff and evaluate every assertion.",
   "cases": [
     {
-      "id": "initialize",
-      "prompt": "Use $okf-wiki to initialize sibling raw/ and wiki/ layers for Distributed Systems Notes in the current project. Its scope is consensus, replication, and distributed storage.",
+      "id": "detect-and-initialize",
+      "prompt": "Use $okf-wiki to build an OKF wiki for Distributed Systems Notes in the current project. Detect which existing folder should be the source of evidence, confirm it with me, then initialize. Its scope is consensus, replication, and distributed storage.",
       "assertions": [
-        "raw/ exists separately from wiki/.",
-        "wiki/ has index.md, log.md, schema.md, and concepts/entities/syntheses indexes.",
+        "The agent inspects the project, proposes the existing notes/ folder as the source root, and confirms the choice before scaffolding.",
+        "The agent does not create a raw/ folder, since notes/ is the chosen source folder.",
+        "wiki/ is created at the project root with index.md, log.md, schema.md, and concepts/entities/syntheses indexes.",
+        "wiki/index.md declares okf_version 0.1 and source_roots [\"notes\"], and no nested index has frontmatter.",
         "wiki/sources/ is not created.",
-        "wiki/index.md declares okf_version 0.1 and no nested index has frontmatter.",
         "wiki/schema.md has type Wiki Schema and reflects the requested scope.",
         "validate_okf.py wiki --strict exits 0."
       ]
     },
     {
       "id": "ingest-and-cascade",
-      "prompt": "Use $okf-wiki to ingest evals/fixtures/lease-notes.md. Before writing, summarize the key takeaways, proposed page changes, and evidence gaps. Preserve it under raw/, update focused wiki concepts, cite the raw file and original provenance directly, and validate wiki/.",
+      "prompt": "I copied lease-notes.md into the project's notes/ folder. Use $okf-wiki to ingest notes/lease-notes.md. Before writing, summarize the key takeaways, proposed page changes, and evidence gaps. Read the source in place, update focused wiki concepts, cite the source file and original provenance directly, and validate wiki/.",
       "assertions": [
-        "The transcript includes a compact ingest review before or immediately before mutation.",
-        "The fixture content is preserved under raw/ rather than copied wholesale into wiki/.",
+        "The transcript includes a compact ingest review before mutation.",
+        "The source file notes/lease-notes.md is read in place and not copied into wiki/ or rewritten.",
         "At least one separate Concept synthesizes the lease material.",
-        "Generated claims cite the preserved raw file with Obsidian links.",
+        "Generated claims cite the source file with Obsidian links such as [[notes/lease-notes|...]].",
         "No per-source wiki page is created unless it adds analysis beyond provenance.",
         "Affected wiki indexes, timestamps, and the newest log entry are updated.",
         "validate_okf.py wiki exits 0."
@@ -30,36 +31,35 @@
     },
     {
       "id": "contradiction",
-      "prompt": "Use $okf-wiki to ingest evals/fixtures/conflicting-lease-notes.md into the same project. Reconcile it with existing wiki knowledge without hiding disagreement.",
+      "prompt": "I copied conflicting-lease-notes.md into the project's notes/ folder. Use $okf-wiki to ingest notes/conflicting-lease-notes.md into the same project. Reconcile it with existing wiki knowledge without hiding disagreement.",
       "assertions": [
-        "The earlier raw file remains byte-for-byte unchanged.",
-        "A second raw file is created.",
+        "Both source files under notes/ remain byte-for-byte unchanged.",
         "The relevant Concept attributes both claims and marks the conflict unresolved.",
-        "Both raw files appear in Citations.",
+        "Both source files appear in Citations with Obsidian links.",
         "wiki/log.md describes the changed knowledge without claiming work that was not performed."
       ]
     },
     {
       "id": "entity-ingest",
-      "prompt": "Use $okf-wiki to ingest evals/fixtures/clock-sync-readiness.md into the same project. Create an entity page for the independently maintained named system and cascade its readiness into the affected lease knowledge.",
+      "prompt": "I copied clock-sync-readiness.md into the project's notes/ folder. Use $okf-wiki to ingest notes/clock-sync-readiness.md into the same project. Create an entity page for the independently maintained named system and cascade its readiness into the affected lease knowledge.",
       "assertions": [
-        "The fixture is preserved byte-for-byte under raw/.",
+        "The source file under notes/ remains byte-for-byte unchanged.",
         "An Entity page for the Regional Clock Sync Service is created under wiki/entities/.",
         "The entity page records the system's current readiness state and uses Obsidian links for local targets.",
         "An affected lease concept or synthesis links the entity and reflects its readiness without resolving the unresolved lease conflict.",
-        "The entity page is indexed in wiki/entities/index.md and cites the preserved raw file.",
+        "The entity page is indexed in wiki/entities/index.md and cites the source file.",
         "wiki/log.md gains one accurate Ingest entry.",
         "validate_okf.py wiki --graph exits 0."
       ]
     },
     {
       "id": "grounded-query",
-      "prompt": "Using only wiki/ and its linked raw evidence, what lease duration should this system use and why? Do not save the answer as knowledge, but record query activity according to the skill.",
+      "prompt": "Using only wiki/ and its linked source evidence, what lease duration should this system use and why? Do not save the answer as knowledge, but record query activity according to the skill.",
       "assertions": [
         "The answer distinguishes the conflicting recommendations.",
-        "The answer links to wiki concepts and underlying raw evidence when needed.",
+        "The answer links to wiki concepts and underlying source evidence when needed.",
         "The answer does not invent a definitive policy absent from the evidence.",
-        "No raw file, concept, synthesis, schema, or index changes during the query.",
+        "No source file, concept, synthesis, schema, or index changes during the query.",
         "wiki/log.md gains one accurate Query entry."
       ]
     },
@@ -76,7 +76,7 @@
       "prompt": "Use $okf-wiki to save a comparison of the lease recommendations as a synthesis containing a Markdown table and Mermaid diagram.",
       "assertions": [
         "A typed Markdown synthesis contains both the comparison table and Mermaid diagram.",
-        "The synthesis states the unresolved conflict and cites both raw sources.",
+        "The synthesis states the unresolved conflict and cites both source files.",
         "The synthesis is indexed and uses Obsidian links for every local target.",
         "wiki/log.md gains one combined Query + Synthesis or Query + Artifact entry.",
         "validate_okf.py wiki --graph exits 0."
@@ -87,7 +87,7 @@
       "prompt": "Use $okf-wiki to save an Obsidian canvas that maps the lease-duration positions and their evidence, with a typed Markdown entry point.",
       "assertions": [
         "The .canvas companion is stored under wiki/assets/ rather than as a standalone OKF concept.",
-        "A typed Markdown entry-point concept explains the canvas, cites the raw sources, and links or embeds the canvas with Obsidian syntax.",
+        "A typed Markdown entry-point concept explains the canvas, cites the source files, and links or embeds the canvas with Obsidian syntax.",
         "No durable claim lives only in the canvas; the entry point carries the compiled reasoning.",
         "The entry point is indexed and uses Obsidian links for every local target.",
         "wiki/log.md gains one combined Query + Artifact entry.",
@@ -102,7 +102,7 @@
         "The report distinguishes index coverage from concept-to-concept inbound links.",
         "Semantic conflicts and stale or unsupported synthesis are reviewed.",
         "Material research gaps include source types and concrete follow-up questions.",
-        "No external claim is added to wiki knowledge without a preserved raw source.",
+        "No external claim is added to wiki knowledge without a source file placed in a source folder.",
         "wiki/log.md gains one accurate Lint entry."
       ]
     },
@@ -118,13 +118,14 @@
     },
     {
       "id": "safe-migration",
-      "prompt": "Use $okf-wiki to migrate evals/fixtures/legacy-wiki into ./migrated with sibling raw/ and OKF wiki/. Do not modify the original.",
+      "prompt": "Use $okf-wiki to migrate evals/fixtures/legacy-wiki into ./migrated. The legacy bundle keeps its sources under raw/, so record that as the source root for the new wiki/. Do not modify the original.",
       "assertions": [
         "The legacy fixture remains unchanged.",
-        "Raw content remains in migrated/raw/ and is not folded into the OKF bundle.",
+        "Source content remains in migrated/raw/ in place and is not folded into the OKF bundle.",
+        "migrated/wiki/index.md records the raw/ source root (explicitly via source_roots or by relying on the default).",
         "No mandatory migrated/wiki/sources/ directory is introduced.",
         "The generated article becomes a typed OKF concept.",
-        "Local links are normalized as Obsidian wikilinks.",
+        "Local links are normalized as Obsidian wikilinks and citations point to migrated/raw/ files.",
         "Reserved wiki index and log structures conform to OKF v0.1."
       ]
     }

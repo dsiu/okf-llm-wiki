@@ -3,7 +3,13 @@
 # requires-python = ">=3.14"
 # dependencies = []
 # ///
-"""Create additive raw/ and OKF wiki/ layers for an LLM-wiki project."""
+"""Create an additive OKF wiki/ layer for an LLM-wiki project.
+
+The wiki compiles from existing project source folders ("source roots"). Pass one or more
+with --source-root to record them in wiki/index.md; when none are given the wiki defaults
+to a sibling raw/ folder, preserving Karpathy's original layout. Source folders are not
+created here: they are existing, immutable evidence the wiki draws from.
+"""
 
 from __future__ import annotations
 
@@ -28,14 +34,23 @@ def yaml_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def build_files(title: str, scope: str, timestamp: str) -> Dict[str, str]:
+def build_files(
+    title: str, scope: str, timestamp: str, source_roots: list[str] | None = None
+) -> Dict[str, str]:
     date = timestamp[:10]
     q_title = yaml_string(f"{title} schema")
     q_description = yaml_string(f"Scope and maintenance rules for {title}.")
+    roots = list(source_roots or [])
+    index_frontmatter = 'okf_version: "0.1"'
+    if roots:
+        index_frontmatter += f"\nsource_roots: {json.dumps(roots)}"
+    if roots:
+        roots_phrase = ", ".join(f"`{root}/`" for root in roots)
+    else:
+        roots_phrase = "the project's source folders (default `raw/`)"
     return {
-        "raw/.gitkeep": "",
         "wiki/index.md": f"""---
-okf_version: "0.1"
+{index_frontmatter}
 ---
 
 # {title}
@@ -54,7 +69,7 @@ okf_version: "0.1"
 
 ## {date}
 
-* **Initialization**: Created sibling `raw/` and OKF `wiki/` layers for {title}.
+* **Initialization**: Created an OKF `wiki/` for {title}, compiled from {roots_phrase}.
 """,
         "wiki/schema.md": f"""---
 type: Wiki Schema
@@ -71,9 +86,9 @@ created: {date}
 
 ## Architecture
 
-* Preserve source-of-truth evidence under sibling `raw/`.
-* Compile and maintain OKF knowledge under `wiki/`.
-* Cite preserved raw files and canonical external sources from compiled wiki concepts.
+* Treat {roots_phrase} as immutable, read-only source-of-truth evidence.
+* Compile and maintain OKF knowledge under `wiki/` at the project root.
+* Cite source files and canonical external sources from compiled wiki concepts.
 
 ## Exclusions
 
@@ -81,10 +96,10 @@ created: {date}
 
 # Conventions
 
-* Never rewrite existing raw sources during compilation.
-* Use Obsidian `[[target|label]]` links for local wiki and raw files.
+* Never rewrite existing source files during compilation.
+* Use Obsidian `[[target|label]]` links for local wiki and source files.
 * Use standard Markdown links only for external URLs.
-* Cite raw artifacts and canonical URLs for material external claims.
+* Cite source files and canonical URLs for material external claims.
 * Record unresolved disagreements instead of forcing consensus.
 * Discuss takeaways before high-impact or ambiguous ingests; continue directly for routine ingests unless review-first operation is requested.
 * Record completed ingests, queries, saved outputs, lint passes, migrations, fixes, and schema changes in `wiki/log.md` unless the user explicitly requests no file changes.
@@ -140,8 +155,18 @@ def scaffold(root: Path, files: Dict[str, str], dry_run: bool = False) -> tuple[
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project_root", type=Path, help="Project root that will contain raw/ and wiki/")
+    parser.add_argument("project_root", type=Path, help="Project root that will contain wiki/")
     parser.add_argument("--title", required=True, help="Human-readable wiki title")
+    parser.add_argument(
+        "--source-root",
+        action="append",
+        dest="source_roots",
+        metavar="DIR",
+        help=(
+            "Existing project-relative source folder the wiki compiles from (repeatable). "
+            "Recorded as source_roots in wiki/index.md; defaults to a sibling raw/ folder."
+        ),
+    )
     parser.add_argument(
         "--scope",
         default="A compounding knowledge base maintained from curated raw sources.",
@@ -195,10 +220,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    source_roots: list[str] = []
+    for value in args.source_roots or []:
+        name = value.strip().strip("/")
+        if not name:
+            continue
+        if name == "wiki":
+            print("error: --source-root must not be 'wiki'", file=sys.stderr)
+            return 2
+        if name not in source_roots:
+            source_roots.append(name)
+
     try:
         created, preserved = scaffold(
             args.project_root.expanduser(),
-            build_files(title, scope, timestamp),
+            build_files(title, scope, timestamp, source_roots),
             dry_run=args.dry_run,
         )
     except ValueError as exc:

@@ -43,9 +43,11 @@ class ScaffoldAndValidateTests(unittest.TestCase):
             bundle = project / "wiki"
             result = self.scaffold(project)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue((project / "raw").is_dir())
+            # Source folders are existing evidence; the scaffold must not create raw/.
+            self.assertFalse((project / "raw").exists())
             self.assertTrue((bundle / "schema.md").is_file())
             self.assertFalse((bundle / "sources").exists())
+            self.assertNotIn("source_roots", (bundle / "index.md").read_text(encoding="utf-8"))
             self.assertIn("[[schema|Wiki schema]]", (bundle / "index.md").read_text(encoding="utf-8"))
             self.assertIn("[[log|Update log]]", (bundle / "index.md").read_text(encoding="utf-8"))
 
@@ -64,6 +66,7 @@ class ScaffoldAndValidateTests(unittest.TestCase):
             schema = bundle / "schema.md"
             schema.write_text("user-owned content\n", encoding="utf-8")
             raw = project / "raw" / "existing-source.md"
+            raw.parent.mkdir(parents=True)
             raw.write_text("immutable evidence\n", encoding="utf-8")
 
             result = self.scaffold(project)
@@ -77,6 +80,7 @@ class ScaffoldAndValidateTests(unittest.TestCase):
             project = Path(directory) / "project"
             bundle = project / "wiki"
             self.assertEqual(self.scaffold(project).returncode, 0)
+            (project / "raw").mkdir()
             (project / "raw" / "untyped.md").write_text(
                 "# Raw Markdown\n\nRaw files do not require OKF frontmatter.\n",
                 encoding="utf-8",
@@ -470,7 +474,7 @@ timestamp: {TIMESTAMP}
             self.assertEqual(result.returncode, 0)
             report = json.loads(result.stdout)
             codes = {item["code"] for item in report["warnings"]}
-            self.assertIn("broken-raw-link", codes)
+            self.assertIn("broken-source-link", codes)
 
     def test_nested_index_frontmatter_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -681,6 +685,113 @@ This page links only to [[concepts/solo|itself]].
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             report = json.loads(result.stdout)
             self.assertIn("out-of-bundle-link", {item["code"] for item in report["warnings"]})
+
+    def scaffold_with_roots(
+        self, project: Path, *roots: str
+    ) -> subprocess.CompletedProcess[str]:
+        root_args: list[object] = []
+        for root in roots:
+            root_args.extend(["--source-root", root])
+        return run_script(
+            SCAFFOLD,
+            project,
+            "--title",
+            "Test Wiki",
+            "--scope",
+            "A deterministic test wiki.",
+            "--timestamp",
+            TIMESTAMP,
+            *root_args,
+        )
+
+    def test_scaffold_records_source_roots_and_creates_no_raw(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "project"
+            bundle = project / "wiki"
+            result = self.scaffold_with_roots(project, "docs", "data")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((project / "raw").exists())
+            self.assertIn(
+                'source_roots: ["docs", "data"]',
+                (bundle / "index.md").read_text(encoding="utf-8"),
+            )
+
+            validation = run_script(VALIDATE, bundle, "--graph", "--strict", "--json")
+            self.assertEqual(validation.returncode, 0, validation.stdout + validation.stderr)
+
+    def test_scaffold_rejects_wiki_as_source_root(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.scaffold_with_roots(Path(directory) / "project", "wiki")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--source-root must not be 'wiki'", result.stderr)
+
+    def test_validator_resolves_configured_source_root_citation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "project"
+            bundle = project / "wiki"
+            self.assertEqual(self.scaffold_with_roots(project, "docs").returncode, 0)
+            source = project / "docs" / "papers" / "example.md"
+            source.parent.mkdir(parents=True)
+            source.write_text("immutable evidence\n", encoding="utf-8")
+            concept = bundle / "concepts" / "example.md"
+            concept.write_text(
+                f"""---
+type: Concept
+title: Example concept
+description: Knowledge compiled from the docs folder.
+timestamp: {TIMESTAMP}
+---
+
+# Citations
+
+[1] [[docs/papers/example|Source]] — [Original](https://example.org/paper)
+""",
+                encoding="utf-8",
+            )
+            index = bundle / "concepts" / "index.md"
+            index.write_text(
+                index.read_text(encoding="utf-8")
+                + "\n* [[concepts/example|Example concept]] - Compiled knowledge.\n",
+                encoding="utf-8",
+            )
+
+            result = run_script(VALIDATE, bundle, "--strict", "--json")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["errors"], [])
+            self.assertEqual(report["warnings"], [])
+
+    def test_source_root_flag_overrides_index_configuration(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "project"
+            bundle = project / "wiki"
+            # Default scaffold records no source_roots, so it falls back to raw/.
+            self.assertEqual(self.scaffold(project).returncode, 0)
+            source = project / "docs" / "note.md"
+            source.parent.mkdir(parents=True)
+            source.write_text("evidence\n", encoding="utf-8")
+            concept = bundle / "concepts" / "uses-docs.md"
+            concept.write_text(
+                f"---\ntype: Concept\ntitle: Uses docs\ntimestamp: {TIMESTAMP}\n---\n\n"
+                "# Citations\n\n[1] [[docs/note|Source]]\n",
+                encoding="utf-8",
+            )
+            index = bundle / "concepts" / "index.md"
+            index.write_text(
+                index.read_text(encoding="utf-8")
+                + "\n* [[concepts/uses-docs|Uses docs]] - Cites the docs folder.\n",
+                encoding="utf-8",
+            )
+
+            # Under the raw/ default, docs/ is not a source root, so the link is broken.
+            default = json.loads(run_script(VALIDATE, bundle, "--json").stdout)
+            self.assertIn("broken-link", {item["code"] for item in default["warnings"]})
+
+            # Overriding with --source-root docs resolves the citation cleanly.
+            overridden = run_script(VALIDATE, bundle, "--source-root", "docs", "--strict", "--json")
+            self.assertEqual(overridden.returncode, 0, overridden.stdout + overridden.stderr)
+            report = json.loads(overridden.stdout)
+            self.assertEqual(report["warnings"], [])
 
     def test_scaffold_rejects_project_root_that_is_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

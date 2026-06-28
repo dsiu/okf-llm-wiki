@@ -4,9 +4,9 @@
 
 Maintain a pure, cross-platform Agent Skill that combines:
 
-- Karpathy's LLM-wiki workflow: immutable raw evidence compiled into a persistent, agent-maintained wiki.
+- Karpathy's LLM-wiki workflow: immutable source evidence compiled into a persistent, agent-maintained wiki. Evidence lives in one or more existing project source folders ("source roots") recorded as `source_roots` in `wiki/index.md`, defaulting to a sibling `raw/` folder.
 - Google's Open Knowledge Format v0.1: typed Markdown concepts, progressive indexes, and newest-first logs.
-- An intentional Obsidian profile: every local wiki or raw link uses `[[target|label]]`; standard Markdown links are only for external URLs.
+- An intentional Obsidian profile: every local wiki or source-folder link uses `[[target|label]]`; standard Markdown links are only for external URLs.
 
 Keep the distinction explicit: the wiki is structurally OKF-conformant, while generic OKF consumers need conversion before they can traverse Obsidian links.
 
@@ -44,11 +44,11 @@ Use the upstream sources when interpreting requirements:
 - When dependencies change, update the root lock and the affected script lock. Do not relock for code-only changes.
 - Target only the latest stable Python (3.14). Test on that single version.
 
-### Raw and Wiki Layers
+### Source and Wiki Layers
 
-- Treat existing files under example or generated `raw/` directories as immutable evidence. Add a new dated artifact or provenance sidecar for corrections; do not silently rewrite or delete the original.
-- Treat only `wiki/` as the OKF bundle. Raw files do not need OKF frontmatter.
-- Do not mechanically create one wiki page per raw source. Create source-centric `Reference` or `Summary` pages only when they add durable analysis or navigation.
+- Source folders ("source roots") are existing project directories the wiki compiles from, recorded as `source_roots` in `wiki/index.md` and defaulting to a sibling `raw/` folder. Treat their files as immutable, read-only evidence; never rewrite, move, or delete them. The skill compiles from existing folders only and never fetches, creates, or preserves new external sources—new material is added by the user dropping a file into a source folder.
+- Treat only `wiki/`, placed at the project root, as the OKF bundle. Source files do not need OKF frontmatter.
+- Do not mechanically create one wiki page per source file. Create source-centric `Reference` or `Summary` pages only when they add durable analysis or navigation.
 - Preserve unknown OKF types, extra frontmatter, and domain-specific directory taxonomies.
 - Keep optional non-Markdown output companions under `wiki/assets/`; give every durable output a typed Markdown entry point.
 
@@ -56,11 +56,11 @@ Use the upstream sources when interpreting requirements:
 
 - Give every non-reserved wiki Markdown document parseable YAML frontmatter with a non-empty `type`.
 - Reserve `index.md` for progressive navigation and `log.md` for operation history.
-- Permit frontmatter only in the bundle-root `index.md`, where `okf_version: "0.1"` may be declared.
+- Permit frontmatter only in the bundle-root `index.md`, where `okf_version: "0.1"` and `source_roots` may be declared.
 - Use `## YYYY-MM-DD` log headings in newest-first order.
-- Use Obsidian links for every local wiki, raw, or asset target.
+- Use Obsidian links for every local wiki, source-folder, or asset target.
 - Use standard Markdown links only for external URLs.
-- Cite material claims under `# Citations` using preserved raw evidence and a canonical external URL when available.
+- Cite material claims under `# Citations` using source-folder evidence and a canonical external URL when available.
 - Treat broken links, missing optional fields, unknown types, and index absence as soft OKF conditions; profile validation may still warn.
 
 ## Operational Semantics
@@ -69,11 +69,11 @@ Use the upstream sources when interpreting requirements:
 - Before consequential or ambiguous ingest, discuss provenance, takeaways, proposed page changes, contradictions, and gaps. Routine ingest may continue after a progress update.
 - Cascade material evidence changes through affected concepts, entities, syntheses, indexes, timestamps, and the log.
 - Attribute conflicting claims and preserve unresolved disagreement. Never average incompatible values or silently select a preferred source.
-- Unsaved queries leave raw evidence and compiled knowledge unchanged but add one `Query` log entry by default.
+- Unsaved queries leave source evidence and compiled knowledge unchanged but add one `Query` log entry by default.
 - Explicit “read-only” or “no file changes” instructions suppress all writes, including the query or lint log entry.
 - Retained answers require a typed Markdown concept, citations, index coverage, and one combined query/output log entry.
 - Lint with deterministic validation first, then inspect semantic contradictions, unsupported claims, stale synthesis, graph orphans, missing concepts, weak cross-links, and research gaps.
-- Do not add search results or model memory directly to wiki knowledge. Preserve an authorized external source under `raw/` before integrating its claims.
+- Do not add search results or model memory directly to wiki knowledge. Place an authorized external source into a source folder before integrating its claims.
 - Update `wiki/schema.md` only for stable, reusable conventions, not one-off preferences.
 
 ## Change Discipline
@@ -107,7 +107,7 @@ Also verify changed JSON parses, local links inside example wikis remain Obsidia
 
 For any changed example or generated wiki:
 
-- Confirm every cited source name, date, version, and provenance is present in raw evidence or explicitly marked as unknown.
+- Confirm every cited source name, date, version, and provenance is present in source-folder evidence or explicitly marked as unknown.
 - Recalculate derived totals, percentages, thresholds, and date ranges.
 - Check that conclusions do not overstate measurements or erase remaining uncertainty.
 - Check that later evidence updates every concept or synthesis whose meaning materially changes.
