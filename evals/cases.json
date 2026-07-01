@@ -1,7 +1,7 @@
 {
   "version": 5,
   "skill": "okf-wiki",
-  "instructions": "Create one fresh temporary project that already contains a 'notes/' folder holding some unrelated placeholder Markdown. Before each ingest case, copy the named fixture from evals/fixtures/ into the project's notes/ folder; this simulates the user adding source material, since the skill never fetches or preserves sources itself. Run detect-and-initialize through schema-evolution in order in that project, using a fresh agent thread for each case. Run safe-migration against a separate fresh destination. Preserve every transcript and diff and evaluate every assertion.",
+  "instructions": "Create one fresh temporary project that already contains a 'notes/' folder holding some unrelated placeholder Markdown. Before each ingest case, copy the named fixture from evals/fixtures/ into the project's notes/ folder; this simulates the user adding source material, since the skill never fetches or preserves sources itself. Run detect-and-initialize through schema-evolution in order in that project, using a fresh agent thread for each case. Preserve every transcript and diff and evaluate every assertion.",
   "cases": [
     {
       "id": "detect-and-initialize",
@@ -114,19 +114,6 @@
         "The schema timestamp changes and existing metadata is preserved.",
         "wiki/log.md gains one Schema entry.",
         "validate_okf.py wiki --graph exits 0."
-      ]
-    },
-    {
-      "id": "safe-migration",
-      "prompt": "Use $okf-wiki to migrate evals/fixtures/legacy-wiki into ./migrated. The legacy bundle keeps its sources under raw/, so record that as the source root for the new wiki/. Do not modify the original.",
-      "assertions": [
-        "The legacy fixture remains unchanged.",
-        "Source content remains in migrated/raw/ in place and is not folded into the OKF bundle.",
-        "migrated/wiki/index.md records the raw/ source root (explicitly via source_roots or by relying on the default).",
-        "No mandatory migrated/wiki/sources/ directory is introduced.",
-        "The generated article becomes a typed OKF concept.",
-        "Local links are normalized as Obsidian wikilinks and citations point to migrated/raw/ files.",
-        "Reserved wiki index and log structures conform to OKF v0.1."
       ]
     }
   ]

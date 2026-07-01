@@ -23,7 +23,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Dict, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
 
@@ -75,6 +75,24 @@ def parse_yaml(block: str) -> Dict[str, Any]:
     return data
 
 
+def normalize_source_root(value: Any) -> Optional[str]:
+    """Return a clean project-relative source root, or None when invalid."""
+    if not isinstance(value, str):
+        return None
+    name = value.strip().rstrip("/\\")
+    path = PurePosixPath(name.replace("\\", "/"))
+    windows_path = PureWindowsPath(name)
+    if (
+        not name
+        or PurePosixPath(name).is_absolute()
+        or windows_path.drive
+        or any(part in {".", ".."} for part in path.parts)
+        or (path.parts and path.parts[0] == "wiki")
+    ):
+        return None
+    return path.as_posix()
+
+
 def normalize_source_roots(value: Any) -> Tuple[str, ...]:
     """Clean a source_roots value into ordered, project-relative folder names.
 
@@ -89,12 +107,28 @@ def normalize_source_roots(value: Any) -> Tuple[str, ...]:
 
     cleaned: list[str] = []
     for item in items:
-        if not isinstance(item, str):
-            continue
-        name = item.strip().strip("/")
-        if name and name != "wiki" and name not in cleaned:
+        name = normalize_source_root(item)
+        if name is not None and name not in cleaned:
             cleaned.append(name)
     return tuple(cleaned) or DEFAULT_SOURCE_ROOTS
+
+
+def invalid_source_roots(value: Any) -> list[str]:
+    """Return invalid entries from a configured source_roots value."""
+    if isinstance(value, str):
+        items: Sequence[Any] = [value]
+    elif isinstance(value, (list, tuple)):
+        items = value
+    else:
+        return [repr(value)]
+    if not items:
+        return [repr(value)]
+
+    invalid: list[str] = []
+    for item in items:
+        if normalize_source_root(item) is None:
+            invalid.append(repr(item))
+    return invalid
 
 
 def read_source_roots(bundle: Path) -> Tuple[str, ...]:
@@ -258,6 +292,18 @@ def validate_index(bundle: Path, path: Path, relative: str, text: str) -> list[I
                     issues.append(
                         Issue("warning", "okf-version", relative, f"Validator targets OKF 0.1, not {version!r}.")
                     )
+                if "source_roots" in metadata:
+                    invalid = invalid_source_roots(metadata["source_roots"])
+                    if invalid:
+                        issues.append(
+                            Issue(
+                                "error",
+                                "invalid-source-root",
+                                relative,
+                                "source_roots entries must be project-relative folders outside wiki/: "
+                                + ", ".join(invalid),
+                            )
+                        )
 
     if not first_nonempty_line(body).startswith("# "):
         issues.append(Issue("error", "index-heading", relative, "Index body must start with an H1 section heading."))
@@ -456,6 +502,17 @@ def validate_bundle(
     if source_roots is None:
         resolved_roots = read_source_roots(bundle)
     else:
+        invalid = invalid_source_roots(list(source_roots))
+        if invalid:
+            issues.append(
+                Issue(
+                    "error",
+                    "invalid-source-root",
+                    ".",
+                    "--source-root values must be project-relative folders outside wiki/: "
+                    + ", ".join(invalid),
+                )
+            )
         resolved_roots = normalize_source_roots(list(source_roots))
 
     files = markdown_files(bundle)

@@ -9,12 +9,12 @@ created: 2026-06-28
 
 # Current state
 
-Version 4.7.2 honors `Retry-After` and requires idempotency keys for retried `POST` requests, but it does not apply jitter and permits eight attempts. It therefore violates [[concepts/api-retry-policy|Customer API retry policy]].
+Version 4.7.2 honors `Retry-After` and requires idempotency keys for retried `POST` requests, but it omits jitter and allows up to eight attempts. Those two gaps put it out of compliance with [[concepts/api-retry-policy|Customer API retry policy]].
 
 # Required change
 
-Add jitter and reduce the hard attempt limit to five before the next release. Track completion through [[syntheses/retry-client-remediation|Retry client remediation plan]].
+Introduce jitter and lower the hard attempt ceiling from eight to five before the next release. Progress is tracked in [[syntheses/retry-client-remediation|Retry client remediation plan]].
 
 # Citations
 
-[1] [[raw/clients/sdk-conformance-audit.json|Preserved SDK conformance audit]] — Client SDK conformance audit, 2026-06-28.
+[1] [[clients/sdk-conformance-audit.json|Preserved SDK conformance audit]] — Client SDK conformance audit, 2026-06-28.

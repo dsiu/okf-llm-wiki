@@ -1,27 +1,33 @@
 # Example 2: Preserve disagreement and save a synthesis
 
-This example begins with two incompatible cache-TTL recommendations, then adds support replay data, a controlled load test, and a platform readiness review. Five raw sources generate system entities and move the synthesis from unresolved conflict to a staged, guarded 10-minute trial without erasing earlier positions.
+This example draws evidence from four independently maintained source folders —
+`product/`, `reliability/`, `analytics/`, and `platform/` — declared as
+`source_roots` in `wiki/index.md`. It begins with two incompatible cache-TTL
+recommendations from product and reliability, then adds support replay data, a
+controlled load test, and a platform readiness review. The five sources generate
+system entities and move the synthesis from unresolved conflict to a staged,
+guarded 10-minute trial without erasing earlier positions.
 
 ## Prompts
 
 ```text
-Use $okf-wiki to ingest raw/product/freshness-target.md.
+Use $okf-wiki to ingest product/freshness-target.md.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/reliability/origin-protection.md into the same
+Use $okf-wiki to ingest reliability/origin-protection.md into the same
 project. Reconcile it with existing knowledge without hiding disagreement.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/analytics/staleness-replay.csv and
-raw/reliability/expiry-load-test.md. Integrate the new measurements, revise
+Use $okf-wiki to ingest analytics/staleness-replay.csv and
+reliability/expiry-load-test.md. Integrate the new measurements, revise
 affected concepts and synthesis, and retain the original disagreement as
 history.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/platform/invalidation-readiness.md. Create entity
+Use $okf-wiki to ingest platform/invalidation-readiness.md. Create entity
 pages for named systems and save a staged rollout-plan synthesis that connects
 system readiness to existing guardrails.
 ```

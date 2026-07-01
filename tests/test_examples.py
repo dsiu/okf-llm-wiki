@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VALIDATE = ROOT / "skills" / "okf-wiki" / "scripts" / "validate_okf.py"
 EXAMPLES = {
     "01-retry-guidance": {
-        "raw_files": 4,
+        "source_roots": ("engineering", "operations", "analytics", "clients"),
+        "source_files": 4,
         "wiki_files": (
             "wiki/concepts/api-retry-policy.md",
             "wiki/concepts/retry-observability.md",
@@ -21,7 +22,8 @@ EXAMPLES = {
         ),
     },
     "02-cache-policy-conflict": {
-        "raw_files": 5,
+        "source_roots": ("product", "reliability", "analytics", "platform"),
+        "source_files": 5,
         "wiki_files": (
             "wiki/concepts/cache-ttl.md",
             "wiki/concepts/cache-rollout-guardrails.md",
@@ -41,12 +43,21 @@ class ExampleTests(unittest.TestCase):
                 root = ROOT / "examples" / name
                 guide = (root / "README.md").read_text(encoding="utf-8")
                 self.assertIn("$okf-wiki", guide)
-                raw_files = [
-                    path
-                    for path in (root / "raw").rglob("*")
-                    if path.is_file() and not path.name.startswith(".")
-                ]
-                self.assertEqual(len(raw_files), expected["raw_files"])
+                self.assertFalse((root / "raw").exists(), "legacy raw/ folder should be gone")
+
+                index_text = (root / "wiki" / "index.md").read_text(encoding="utf-8")
+                self.assertIn("source_roots:", index_text)
+                source_files = []
+                for source_root in expected["source_roots"]:
+                    self.assertIn(source_root, index_text, source_root)
+                    source_dir = root / source_root
+                    self.assertTrue(source_dir.is_dir(), source_root)
+                    source_files.extend(
+                        path
+                        for path in source_dir.rglob("*")
+                        if path.is_file() and not path.name.startswith(".")
+                    )
+                self.assertEqual(len(source_files), expected["source_files"])
                 for relative in expected["wiki_files"]:
                     self.assertTrue((root / relative).is_file(), relative)
                 entity_pages = list((root / "wiki" / "entities").glob("*.md"))
@@ -54,9 +65,9 @@ class ExampleTests(unittest.TestCase):
                 self.assertGreater(len([path for path in entity_pages if path.name != "index.md"]), 0)
                 self.assertGreater(len([path for path in synthesis_pages if path.name != "index.md"]), 0)
 
-    def test_structured_raw_sources_are_parseable(self) -> None:
+    def test_structured_sources_are_parseable(self) -> None:
         for path in (ROOT / "examples").rglob("*.json"):
-            with self.subTest(raw_source=path):
+            with self.subTest(source=path):
                 json.loads(path.read_text(encoding="utf-8"))
 
     def test_example_wikis_are_strictly_valid(self) -> None:

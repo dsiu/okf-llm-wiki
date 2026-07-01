@@ -18,7 +18,7 @@ import json
 import re
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Dict
 
 
@@ -32,6 +32,25 @@ ISO_INPUT_TIMESTAMP = re.compile(
 def yaml_string(value: str) -> str:
     """Return a JSON string, which is also a valid YAML string."""
     return json.dumps(value, ensure_ascii=False)
+
+
+def normalize_source_root(value: str) -> str:
+    """Return a clean project-relative source root or raise ValueError."""
+    candidate = value.strip().rstrip("/\\")
+    posix_candidate = candidate.replace("\\", "/")
+    path = PurePosixPath(posix_candidate)
+    windows_path = PureWindowsPath(candidate)
+    if (
+        not candidate
+        or PurePosixPath(candidate).is_absolute()
+        or windows_path.drive
+        or any(part in {".", ".."} for part in path.parts)
+        or (path.parts and path.parts[0] == "wiki")
+    ):
+        raise ValueError(
+            f"--source-root must be a project-relative folder outside wiki/: {value!r}"
+        )
+    return path.as_posix()
 
 
 def build_files(
@@ -102,7 +121,7 @@ created: {date}
 * Cite source files and canonical URLs for material external claims.
 * Record unresolved disagreements instead of forcing consensus.
 * Discuss takeaways before high-impact or ambiguous ingests; continue directly for routine ingests unless review-first operation is requested.
-* Record completed ingests, queries, saved outputs, lint passes, migrations, fixes, and schema changes in `wiki/log.md` unless the user explicitly requests no file changes.
+* Record completed ingests, queries, saved outputs, lint passes, fixes, and schema changes in `wiki/log.md` unless the user explicitly requests no file changes.
 * Keep durable query outputs in typed Markdown concepts; use `wiki/assets/` only for optional companion files.
 * Revisit this schema when repeated work establishes a stable maintenance convention.
 
@@ -222,11 +241,10 @@ def main(argv: list[str] | None = None) -> int:
 
     source_roots: list[str] = []
     for value in args.source_roots or []:
-        name = value.strip().strip("/")
-        if not name:
-            continue
-        if name == "wiki":
-            print("error: --source-root must not be 'wiki'", file=sys.stderr)
+        try:
+            name = normalize_source_root(value)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
             return 2
         if name not in source_roots:
             source_roots.append(name)
