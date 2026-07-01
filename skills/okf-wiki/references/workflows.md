@@ -126,17 +126,3 @@ Do not log planned or failed work as completed. If the user explicitly requests 
 ## Schema evolution
 
 Treat `wiki/schema.md` as the domain-specific maintenance contract. Update it when repeated work establishes a stable convention for naming, taxonomy, source quality, summaries, review checkpoints, output formats, or lint exceptions. Do not encode a one-off request as permanent governance. Refresh its timestamp, keep it indexed, log the change, and validate after editing.
-
-## Migration mapping
-
-| Existing artifact | Destination |
-| --- | --- |
-| source text or binary | left in place under a source folder (recorded in `source_roots`), never rewritten |
-| wiki concept/article | a typed concept under the most appropriate `wiki/` directory |
-| person/tool/organization | `wiki/entities/` or a clearer domain directory |
-| archived answer/comparison | `wiki/syntheses/`, type `Synthesis` |
-| valuable per-source analysis | optional `Reference` or `Summary` concept |
-| wiki schema instructions | `wiki/schema.md`, type `Wiki Schema` |
-| master index and history | reserved `wiki/index.md` and `wiki/log.md` |
-
-Preserve original artifacts until source-file hashes, document counts, links, citations, and validation results have been compared.

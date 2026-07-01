@@ -1,5 +1,6 @@
 ---
 okf_version: "0.1"
+source_roots: ["engineering", "operations", "analytics", "clients"]
 ---
 
 # Retry Guidance Wiki

@@ -13,20 +13,20 @@ Operational knowledge about retry behavior in a customer-facing API.
 
 ## Architecture
 
-* Preserve source-of-truth evidence under sibling `raw/`.
+* Keep source-of-truth evidence in the `engineering/`, `operations/`, `analytics/`, and `clients/` source folders (declared as `source_roots` in `wiki/index.md`).
 * Compile and maintain OKF knowledge under `wiki/`.
-* Cite preserved raw files and canonical external sources from compiled wiki concepts.
+* Cite the preserved source files, and canonical external sources where they exist, from compiled wiki concepts.
 
 ## Exclusions
 
-* Internal server implementation details unrelated to client retry behavior.
+* Server-side implementation details that do not affect client retry behavior.
 
 # Conventions
 
-* Never rewrite existing raw sources during compilation.
-* Use Obsidian `[[target|label]]` links for local wiki and raw files.
+* Never rewrite existing source files during compilation.
+* Use Obsidian `[[target|label]]` links for local wiki and source files.
 * Use standard Markdown links only for external URLs.
-* Cite raw artifacts and canonical URLs for material external claims.
+* Cite source artifacts and canonical URLs for material external claims.
 * Record unresolved disagreements instead of forcing consensus.
 * Maintain entity pages for named SDKs whose independent release state affects policy compliance.
 
@@ -42,6 +42,6 @@ Operational knowledge about retry behavior in a customer-facing API.
 
 # Open Questions
 
-* Do non-payments APIs persist idempotency keys for at least 24 hours?
-* Do individual API endpoints need tighter retry budgets?
-* Which unaudited SDKs and direct integrations contribute material retry traffic?
+* Do non-payments APIs retain idempotency keys for at least 24 hours?
+* Should individual endpoints carry tighter retry budgets than the shared policy?
+* Which unaudited SDKs and direct integrations generate material retry traffic?

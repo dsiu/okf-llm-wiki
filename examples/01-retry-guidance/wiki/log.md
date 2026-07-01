@@ -2,19 +2,19 @@
 
 ## 2026-06-28
 
-* **Synthesis**: Created [[syntheses/retry-client-remediation|Retry client remediation plan]] from the client audit and prior incident evidence.
+* **Synthesis**: Created [[syntheses/retry-client-remediation|Retry client remediation plan]] from the client audit and earlier incident evidence.
 * **Creation**: Added entity pages for [[entities/android-client-sdk|Official Android SDK]] and [[entities/ios-client-sdk|Official iOS SDK]].
-* **Ingest**: Added the SDK conformance audit and updated retry policy and observability guidance.
+* **Ingest**: Compiled `clients/sdk-conformance-audit.json` and updated the retry policy and observability guidance.
 
 ## 2026-06-27
 
-* **Ingest**: Added retry-outcome telemetry, updated [[concepts/api-retry-policy|Customer API retry policy]], and created [[concepts/retry-observability|API retry observability]].
+* **Ingest**: Compiled `analytics/retry-outcomes.csv`, updated [[concepts/api-retry-policy|Customer API retry policy]], and created [[concepts/retry-observability|API retry observability]].
 
 ## 2026-06-24
 
-* **Ingest**: Added the retry-storm retrospective and strengthened retry safety and monitoring requirements.
+* **Ingest**: Compiled `operations/retry-storm-retrospective.md` and hardened the retry safety and monitoring requirements.
 
 ## 2026-06-20
 
-* **Ingest**: Compiled [[concepts/api-retry-policy|Customer API retry policy]] from `raw/engineering/retry-guidance.md`.
-* **Initialization**: Created sibling `raw/` and OKF `wiki/` layers for Retry Guidance Wiki.
+* **Ingest**: Compiled [[concepts/api-retry-policy|Customer API retry policy]] from `engineering/retry-guidance.md`.
+* **Initialization**: Declared the `engineering/`, `operations/`, `analytics/`, and `clients/` source folders and created the OKF `wiki/` layer for Retry Guidance Wiki.

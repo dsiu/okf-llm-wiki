@@ -17,7 +17,7 @@ Read only the material relevant to the change, starting with:
 1. `README.md` for the package contract.
 2. `skills/okf-wiki/SKILL.md` for agent behavior.
 3. `skills/okf-wiki/references/okf-profile.md` for structure, metadata, links, citations, indexes, and logs.
-4. `skills/okf-wiki/references/workflows.md` for ingest, query, lint, research, schema evolution, and migration behavior.
+4. `skills/okf-wiki/references/workflows.md` for ingest, query, lint, research, and schema evolution behavior.
 5. Relevant tests, eval cases, and examples.
 
 Use the upstream sources when interpreting requirements:

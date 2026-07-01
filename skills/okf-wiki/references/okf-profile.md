@@ -94,7 +94,7 @@ Use bundle-root Obsidian targets in indexes and copy each concept's description:
 * [[concepts/knowledge-systems/compiled-knowledge|Compiled knowledge]] - Why synthesis happens during ingest.
 ```
 
-Use a root wiki log for completed ingests, queries, saved outputs, lint passes, migrations, fixes, and schema changes:
+Use a root wiki log for completed ingests, queries, saved outputs, lint passes, fixes, and schema changes:
 
 ```markdown
 # Update Log

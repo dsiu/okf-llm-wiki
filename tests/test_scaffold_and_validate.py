@@ -719,11 +719,51 @@ This page links only to [[concepts/solo|itself]].
             validation = run_script(VALIDATE, bundle, "--graph", "--strict", "--json")
             self.assertEqual(validation.returncode, 0, validation.stdout + validation.stderr)
 
-    def test_scaffold_rejects_wiki_as_source_root(self) -> None:
+    def test_scaffold_rejects_unsafe_source_roots(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            result = self.scaffold_with_roots(Path(directory) / "project", "wiki")
-            self.assertEqual(result.returncode, 2)
-            self.assertIn("--source-root must not be 'wiki'", result.stderr)
+            project = Path(directory) / "project"
+            for source_root in (
+                "wiki",
+                "wiki/evidence",
+                "../outside",
+                "/absolute",
+                r"C:\absolute",
+                r"C:relative",
+            ):
+                with self.subTest(source_root=source_root):
+                    result = self.scaffold_with_roots(project, source_root)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("project-relative folder outside wiki/", result.stderr)
+
+    def test_validator_rejects_unsafe_source_roots(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "project"
+            bundle = project / "wiki"
+            self.assertEqual(self.scaffold(project).returncode, 0)
+            index = bundle / "index.md"
+            index.write_text(
+                index.read_text(encoding="utf-8").replace(
+                    'okf_version: "0.1"',
+                    'okf_version: "0.1"\nsource_roots: ["../outside"]',
+                ),
+                encoding="utf-8",
+            )
+
+            configured = run_script(VALIDATE, bundle, "--json")
+            self.assertEqual(configured.returncode, 1, configured.stdout + configured.stderr)
+            self.assertIn(
+                "invalid-source-root",
+                {item["code"] for item in json.loads(configured.stdout)["errors"]},
+            )
+
+            overridden = run_script(
+                VALIDATE, bundle, "--source-root", "../outside", "--json"
+            )
+            self.assertEqual(overridden.returncode, 1, overridden.stdout + overridden.stderr)
+            self.assertIn(
+                "invalid-source-root",
+                {item["code"] for item in json.loads(overridden.stdout)["errors"]},
+            )
 
     def test_validator_resolves_configured_source_root_citation(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

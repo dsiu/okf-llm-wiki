@@ -51,11 +51,10 @@ What does my wiki know about retrieval-time versus ingest-time synthesis?
 Save that comparison as a Markdown table and Mermaid diagram.
 Lint the concept graph, identify research gaps, and suggest primary sources.
 Update the wiki schema with this stable review convention.
-Migrate my existing LLM wiki without changing the original sources.
 Lint wiki/ and report both OKF errors and semantic knowledge gaps.
 ```
 
-Unsaved queries leave source evidence and compiled knowledge unchanged but add a concise `Query` activity entry to `wiki/log.md`. Say “read-only” or “no file changes” to suppress all writes. Ingests, retained outputs, lint passes, migrations, fixes, and schema changes are also recorded.
+Unsaved queries leave source evidence and compiled knowledge unchanged but add a concise `Query` activity entry to `wiki/log.md`. Say “read-only” or “no file changes” to suppress all writes. Ingests, retained outputs, lint passes, fixes, and schema changes are also recorded.
 
 ## Examples
 
@@ -78,7 +77,7 @@ uv run --locked skills/okf-wiki/scripts/validate_okf.py examples/01-retry-guidan
 uv run --locked skills/okf-wiki/scripts/validate_okf.py examples/02-cache-policy-conflict/wiki --graph --strict
 ```
 
-The unit suite includes an isolated end-to-end scaffold check using Python's cross-platform temporary-directory support. Script tests cannot prove that an agent follows the semantic workflow. Run [`evals/cases.json`](evals/cases.json) in fresh agent threads, inspect the source-folder and wiki diffs, and validate `wiki/`. The cases cover initialization, source-folder detection, ingest review and cascade behavior, contradictory sources, entity-page creation, logged and explicitly read-only queries, retained alternative outputs including an Obsidian canvas asset, graph lint, research gaps, schema evolution, and safe migration.
+The unit suite includes an isolated end-to-end scaffold check using Python's cross-platform temporary-directory support. Script tests cannot prove that an agent follows the semantic workflow. Run [`evals/cases.json`](evals/cases.json) in fresh agent threads, inspect the source-folder and wiki diffs, and validate `wiki/`. The cases cover initialization, source-folder detection, ingest review and cascade behavior, contradictory sources, entity-page creation, logged and explicitly read-only queries, retained alternative outputs including an Obsidian canvas asset, graph lint, research gaps, and schema evolution.
 
 ## Design sources
 

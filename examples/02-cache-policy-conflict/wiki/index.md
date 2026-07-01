@@ -1,5 +1,6 @@
 ---
 okf_version: "0.1"
+source_roots: ["product", "reliability", "analytics", "platform"]
 ---
 
 # Cache Policy Decision Wiki

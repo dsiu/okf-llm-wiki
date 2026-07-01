@@ -1,29 +1,35 @@
-# Example 1: Compound operational guidance from multiple sources
+# Example 1: Compound operational guidance from multiple source folders
 
-This example starts with a design-review note, then compounds it with an incident retrospective, structured telemetry, and an SDK conformance audit. Four raw sources update policy and observability concepts, generate SDK entity pages, and produce a remediation synthesis.
+This example draws evidence from four independently maintained source folders —
+`engineering/`, `operations/`, `analytics/`, and `clients/` — declared as
+`source_roots` in `wiki/index.md`. It starts with an engineering design-review
+note, then compounds it with an operations incident retrospective, analytics
+telemetry, and a client SDK conformance audit. The four sources update policy
+and observability concepts, generate SDK entity pages, and produce a remediation
+synthesis.
 
 ## Prompts
 
 ```text
-Use $okf-wiki to ingest raw/engineering/retry-guidance.md. Reuse the existing
-raw file, compile focused retry guidance under wiki/, update navigation and
+Use $okf-wiki to ingest engineering/retry-guidance.md. Reuse the existing
+source file, compile focused retry guidance under wiki/, update navigation and
 history, and validate the result.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/operations/retry-storm-retrospective.md into the
+Use $okf-wiki to ingest operations/retry-storm-retrospective.md into the
 same project. Revise affected guidance and preserve any newly resolved or open
 questions.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/analytics/retry-outcomes.csv. Integrate the
+Use $okf-wiki to ingest analytics/retry-outcomes.csv. Integrate the
 measurements into existing knowledge, create focused monitoring guidance where
 useful, and validate the wiki.
 ```
 
 ```text
-Use $okf-wiki to ingest raw/clients/sdk-conformance-audit.json. Create entity
+Use $okf-wiki to ingest clients/sdk-conformance-audit.json. Create entity
 pages for independently maintained SDKs, update affected concepts, and save a
 prioritized remediation synthesis.
 ```

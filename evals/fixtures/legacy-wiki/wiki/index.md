@@ -1,3 +1,0 @@
-# Legacy Wiki
-
-* [[concepts/leases]]
